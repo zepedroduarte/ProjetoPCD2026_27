@@ -1,13 +1,17 @@
 package iscot.client.actuators;
 
 import java.awt.BorderLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.net.UnknownHostException;
 import javax.swing.*;
 
 import iscot.client.gui.HistoryPanel;
 import iscot.client.gui.VentilatorIcon;
+import iscot.client.ServerConnection;
 import iscot.enums.Areas;
+import iscot.enums.Type;
 import iscot.events.order.AreaVentilationOrderEvent;
 
 public class Ventilator {
@@ -27,9 +31,9 @@ public class Ventilator {
 			System.err.println("Invalid arguments!");
 		}
 		else {
-			// TODO connect to server
+			ServerConnection ligacao = new ServerConnection();
+			ligacao.connectToServer(args[0], Integer.parseInt(args[1]));
 
-			// TODO register with the server
 			Areas area;
 
 			try {
@@ -38,10 +42,11 @@ public class Ventilator {
 				return;
 			}
 
-			JFrame janela = new JFrame("Ventilador em "+area);
+			int id = ligacao.register(area, Type.ACTUATOR);
+
+			JFrame janela = new JFrame("Ventilador em "+area+" (#"+id+")");
 			janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
-			// Criar os componentes gráficos
 			JPanel painel=new JPanel();
 			painel.setLayout(new BorderLayout());
 			VentilatorIcon ventilator = new VentilatorIcon();
@@ -55,22 +60,25 @@ public class Ventilator {
 			janela.setMinimumSize(janela.getSize());
 			janela.pack();
 			janela.setVisible(true);
+			janela.addWindowListener(new WindowAdapter() {
+				@Override
+				public void windowClosed(WindowEvent e) {
+					ligacao.close();
+				}
+			});
 
-			AreaVentilationOrderEvent[] ordens = {
-					new AreaVentilationOrderEvent(area, true),
-					new AreaVentilationOrderEvent(area, false),
-					new AreaVentilationOrderEvent(area, true)
-			};
-			for (AreaVentilationOrderEvent ordem : ordens) {
-				Thread.sleep(3000);
-				System.out.println("Recebido: " + ordem);
-				ventilator.setLigado(ordem.getState());
-				historico.registar(ordem.getState() ? "Ventilador ligado" : "Ventilador desligado");
+			try {
+				while (true) {
+					Object obj = ligacao.receive();
+					System.out.println("Recebido: " + obj);
+					if (obj instanceof AreaVentilationOrderEvent ordem) {
+						ventilator.setLigado(ordem.getState());
+						historico.registar(ordem.getState() ? "Ventilador ligado" : "Ventilador desligado");
+					}
+				}
+			} catch (IOException e) {
+				System.out.println("Ligação ao servidor terminada");
 			}
-
-			// TODO: receive and handle messages from server
-
-			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
 		}
 	}
 

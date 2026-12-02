@@ -1,13 +1,17 @@
 package iscot.client.actuators;
 
 import java.awt.BorderLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.net.UnknownHostException;
 import javax.swing.*;
 
 import iscot.client.gui.HistoryPanel;
 import iscot.client.gui.LightIcon;
+import iscot.client.ServerConnection;
 import iscot.enums.Areas;
+import iscot.enums.Type;
 import iscot.events.order.AreaLightingOrderEvent;
 
 public class Light {
@@ -27,9 +31,9 @@ public class Light {
             System.err.println("Invalid arguments!");
         }
         else {
-            // TODO connect to server
+            ServerConnection ligacao = new ServerConnection();
+            ligacao.connectToServer(args[0], Integer.parseInt(args[1]));
 
-            // TODO register with the server
             Areas area;
 
             try {
@@ -38,10 +42,11 @@ public class Light {
                 return;
             }
 
-            JFrame janela = new JFrame("Luz em "+area);
+            int id = ligacao.register(area, Type.ACTUATOR);
+
+            JFrame janela = new JFrame("Luz em "+area+" (#"+id+")");
             janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
-            // Criar os componentes gráficos
             JPanel painel=new JPanel();
             painel.setLayout(new BorderLayout());
             LightIcon light = new LightIcon();
@@ -55,22 +60,25 @@ public class Light {
             janela.setMinimumSize(janela.getSize());
             janela.pack();
             janela.setVisible(true);
+            janela.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    ligacao.close();
+                }
+            });
 
-            AreaLightingOrderEvent[] ordens = {
-                    new AreaLightingOrderEvent(area, true),
-                    new AreaLightingOrderEvent(area, false),
-                    new AreaLightingOrderEvent(area, true)
-            };
-            for (AreaLightingOrderEvent ordem : ordens) {
-                Thread.sleep(3000);
-                System.out.println(ordem);
-                light.setLigada(ordem.getState());
-                historico.registar(ordem.getState() ? "Lâmpada ligada" : "Lâmpada desligada");
+            try {
+                while (true) {
+                    Object obj = ligacao.receive();
+                    System.out.println("Recebido: " + obj);
+                    if (obj instanceof AreaLightingOrderEvent ordem) {
+                        light.setLigada(ordem.getState());
+                        historico.registar(ordem.getState() ? "Lâmpada ligada" : "Lâmpada desligada");
+                    }
+                }
+            } catch (IOException e) {
+                System.out.println("Ligação ao servidor terminada");
             }
-
-            // TODO: receive and handle messages from server
-
-            // TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
         }
     }
 
