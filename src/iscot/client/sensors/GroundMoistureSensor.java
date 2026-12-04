@@ -30,40 +30,40 @@ public class GroundMoistureSensor {
             System.err.println("Invalid arguments!");
         }
         else {
-            ServerConnection ligacao = new ServerConnection();
-            ligacao.connectToServer(args[0], Integer.parseInt(args[1]));
+            ServerConnection connection = new ServerConnection();
+            connection.connectToServer(args[0], Integer.parseInt(args[1]));
 
             Areas area=Areas.valueOf(args[2]);
 
-            int id = ligacao.register(area, Type.SENSOR);
+            int id = connection.register(area, Type.SENSOR);
 
-            JFrame janela = new JFrame("Humidade da Terra em "+area+" (#"+id+")");
-            janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            JFrame window = new JFrame("Humidade da Terra em "+area+" (#"+id+")");
+            window.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 
-            JPanel painel=new JPanel();
-            painel.setLayout(new BorderLayout());
+            JPanel panel=new JPanel();
+            panel.setLayout(new BorderLayout());
             SensorControl sensorControl= new SensorControl( "🌱", "Humidade do solo - "+area, "%",
                     0, 100, 1, 50,
-                    valor -> {
-                        Event evento = new GroundMoistureSensorEvent(area, valor);
+                    value -> {
+                        Event event = new GroundMoistureSensorEvent(area, value);
                         try {
-                            ligacao.send(evento);
-                            System.out.println("Enviado: " + evento);
+                            connection.send(event);
+                            System.out.println("Enviado: " + event);
                         } catch (IOException e) {
                             System.err.println("Erro ao enviar para o servidor: " + e.getMessage());
                         }
                     });
-            painel.add(sensorControl,BorderLayout.CENTER);
-            janela.setContentPane(painel);
-            janela.setLocation(600, 400);
-            janela.setMinimumSize(janela.getSize());
-            janela.pack();
-            janela.setVisible(true);
-            janela.addWindowListener(new WindowAdapter() {
+            panel.add(sensorControl,BorderLayout.CENTER);
+            window.setContentPane(panel);
+            window.setLocation(600, 400);
+            window.setMinimumSize(window.getSize());
+            window.pack();
+            window.setVisible(true);
+            window.addWindowListener(new WindowAdapter() {
                 @Override
                 public void windowClosed(WindowEvent e) {
-                    ligacao.close();
+                    connection.close();
                 }
             });
 

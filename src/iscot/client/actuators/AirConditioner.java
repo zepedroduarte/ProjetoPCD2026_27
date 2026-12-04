@@ -33,8 +33,8 @@ public class AirConditioner {
             System.err.println("Invalid arguments!");
         }
         else {
-            ServerConnection ligacao = new ServerConnection();
-            ligacao.connectToServer(args[0], Integer.parseInt(args[1]));
+            ServerConnection connection = new ServerConnection();
+            connection.connectToServer(args[0], Integer.parseInt(args[1]));
 
             Areas area;
 
@@ -44,53 +44,53 @@ public class AirConditioner {
                 return;
             }
 
-            int id = ligacao.register(area, Type.ACTUATOR);
+            int id = connection.register(area, Type.ACTUATOR);
 
-            JFrame janela = new JFrame("AC em "+area+" (#"+id+")");
-            janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            JFrame window = new JFrame("AC em "+area+" (#"+id+")");
+            window.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
-            JPanel painel=new JPanel();
-            painel.setLayout(new BorderLayout());
+            JPanel panel=new JPanel();
+            panel.setLayout(new BorderLayout());
             ACIcon ac = new ACIcon();
-            painel.add(ac,BorderLayout.CENTER);
+            panel.add(ac,BorderLayout.CENTER);
 
-            HistoryPanel historico = new HistoryPanel();
-            painel.add(historico,BorderLayout.SOUTH);
+            HistoryPanel history = new HistoryPanel();
+            panel.add(history,BorderLayout.SOUTH);
 
-            janela.setContentPane(painel);
-            janela.setLocation(600, 400);
-            janela.setMinimumSize(janela.getSize());
-            janela.pack();
-            janela.setVisible(true);
-            janela.addWindowListener(new WindowAdapter() {
+            window.setContentPane(panel);
+            window.setLocation(600, 400);
+            window.setMinimumSize(window.getSize());
+            window.pack();
+            window.setVisible(true);
+            window.addWindowListener(new WindowAdapter() {
                 @Override
                 public void windowClosed(WindowEvent e) {
-                    ligacao.close();
+                    connection.close();
                 }
             });
 
             try {
                 while (true) {
-                    Object obj = ligacao.receive();
+                    Object obj = connection.receive();
                     System.out.println("Recebido: " + obj);
                     if (obj instanceof AreaTemperatureOrderEvent t) {
                         ac.setModo(t.getMode());
                         if (t.getMode() == AirConditioningMode.Desligado) {
-                            historico.registar("AC desligado");
+                            history.log("AC desligado");
                         } else {
                             ac.setTemperatura(t.getTemperature());
-                            historico.registar("AC em modo " + t.getMode() + " a " + t.getTemperature() + " °C");
+                            history.log("AC em modo " + t.getMode() + " a " + t.getTemperature() + " °C");
                         }
                     } else if (obj instanceof AreaVentilationOrderEvent v) {
-                        AirConditioningMode atual = ac.getModo();
-                        if (atual == AirConditioningMode.Aquecimento || atual == AirConditioningMode.Frio) {
-                            historico.registar("Ventilação ignorada (AC em modo " + atual + ")");
+                        AirConditioningMode current = ac.getModo();
+                        if (current == AirConditioningMode.Aquecimento || current == AirConditioningMode.Frio) {
+                            history.log("Ventilação ignorada (AC em modo " + current + ")");
                         } else if (v.getState()) {
                             ac.setModo(AirConditioningMode.Ventilação);
-                            historico.registar("AC em modo Ventilação");
+                            history.log("AC em modo Ventilação");
                         } else {
                             ac.setModo(AirConditioningMode.Desligado);
-                            historico.registar("AC desligado");
+                            history.log("AC desligado");
                         }
                     }
                 }

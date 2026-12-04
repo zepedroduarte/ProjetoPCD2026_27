@@ -14,7 +14,7 @@ import javax.swing.SwingUtilities;
  */
 public class HistoryPanel extends JScrollPane {
 
-    private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private final JTextArea textArea;
 
@@ -25,10 +25,10 @@ public class HistoryPanel extends JScrollPane {
         setBorder(BorderFactory.createTitledBorder("Histórico de ações"));
     }
 
-    public void registar(String acao) {
-        String linha = acao + " - " + LocalTime.now().format(FORMATO_HORA) + "\n";
+    public void log(String action) {
+        String line = action + " - " + LocalTime.now().format(TIME_FORMAT) + "\n";
         SwingUtilities.invokeLater(() -> {
-            textArea.append(linha);
+            textArea.append(line);
             textArea.setCaretPosition(textArea.getDocument().getLength());
         });
     }

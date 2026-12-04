@@ -19,9 +19,9 @@ public class ServerConnection {
 	private ObjectOutputStream out;
 	private int deviceId = -1;
 
-	public void connectToServer(String host, int porto) throws IOException {
-		InetAddress endereco = InetAddress.getByName(host);
-		socket = new Socket(endereco, porto);
+	public void connectToServer(String host, int port) throws IOException {
+		InetAddress address = InetAddress.getByName(host);
+		socket = new Socket(address, port);
 		in = new ObjectInputStream(socket.getInputStream());
 		out = new ObjectOutputStream(socket.getOutputStream());
 	}
@@ -37,8 +37,8 @@ public class ServerConnection {
 		return id;
 	}
 
-	public synchronized void send(Event evento) throws IOException {
-		out.writeObject(evento);
+	public synchronized void send(Event event) throws IOException {
+		out.writeObject(event);
 		out.flush();
 	}
 

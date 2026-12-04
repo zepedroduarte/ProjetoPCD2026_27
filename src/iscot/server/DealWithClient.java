@@ -31,7 +31,7 @@ public class DealWithClient extends Thread {
 	public void run() {
 		try {
 			doConnections();
-			if (registar()) {
+			if (registerClient()) {
 				serve();
 			}
 		} catch (IOException | ClassNotFoundException e) {
@@ -39,7 +39,7 @@ public class DealWithClient extends Thread {
 		} finally {
 			if (deviceId != -1) {
 				System.out.println("Cliente #" + deviceId + " (" + type + " em " + area + ") desligou-se");
-				server.removerCliente(this);
+				server.removeClient(this);
 			}
 			try {
 				socket.close();
@@ -54,31 +54,31 @@ public class DealWithClient extends Thread {
 		in = new ObjectInputStream(socket.getInputStream());
 	}
 
-	private boolean registar() throws IOException, ClassNotFoundException {
+	private boolean registerClient() throws IOException, ClassNotFoundException {
 		Object obj = in.readObject();
-		if (!(obj instanceof RegistrationEvent registo) || registo.getArea() == null || registo.getType() == null) {
+		if (!(obj instanceof RegistrationEvent registration) || registration.getArea() == null || registration.getType() == null) {
 			System.out.println("Registo recusado: " + obj);
-			enviar(-1);
+			send(-1);
 			return false;
 		}
-		area = registo.getArea();
-		type = registo.getType();
-		deviceId = server.gerarId();
-		enviar(deviceId);
-		server.adicionarCliente(this);
+		area = registration.getArea();
+		type = registration.getType();
+		deviceId = server.generateId();
+		send(deviceId);
+		server.addClient(this);
 		System.out.println("Cliente #" + deviceId + " registado: " + type + " em " + area);
 		return true;
 	}
 
 	private void serve() throws IOException, ClassNotFoundException {
 		while (true) {
-			Event evento = (Event) in.readObject();
-			System.out.println("Recebido de #" + deviceId + ": " + evento);
-			server.encaminhar(evento, this);
+			Event event = (Event) in.readObject();
+			System.out.println("Recebido de #" + deviceId + ": " + event);
+			server.route(event, this);
 		}
 	}
 
-	public synchronized void enviar(Object obj) throws IOException {
+	public synchronized void send(Object obj) throws IOException {
 		out.writeObject(obj);
 		out.flush();
 	}
