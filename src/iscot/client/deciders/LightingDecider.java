@@ -11,9 +11,6 @@ import iscot.events.sensor.LightSensorEvent;
 
 public class LightingDecider {
 
-	/** Abaixo deste valor (em lux) as luzes devem estar acesas. */
-	public static final double LIGHT_THRESHOLD = 500;
-
 	/**
 	 *
 	 * @param server address and port
@@ -28,11 +25,9 @@ public class LightingDecider {
 			System.err.println("Invalid arguments!");
 		}
 		else {
-			// Ligar ao servidor
 			ServerConnection connection = new ServerConnection();
 			connection.connectToServer(args[0], Integer.parseInt(args[1]));
 
-			// Registar no servidor (feito depois de ler a área)
 			Areas area;
 
 			try {
@@ -44,16 +39,14 @@ public class LightingDecider {
 			int id = connection.register(area, Type.DECIDER);
 			System.out.println("Decisor de iluminação em " + area + " (#" + id + ")");
 
-			// Receber as leituras de luz e decidir se as luzes devem estar acesas
 			Boolean lastDecision = null;
 			try {
 				while (true) {
 					Object obj = connection.receive();
 					if (obj instanceof LightSensorEvent reading) {
-						boolean turnOn = reading.getLight() < LIGHT_THRESHOLD;
+						boolean turnOn = reading.getLight() < 500;
 						System.out.println("Recebido: " + reading + " -> luzes " + (turnOn ? "acesas" : "apagadas"));
 
-						// Só envia uma ordem quando a decisão muda
 						if (lastDecision == null || lastDecision != turnOn) {
 							AreaLightingOrderEvent order = new AreaLightingOrderEvent(area, turnOn);
 							connection.send(order);
